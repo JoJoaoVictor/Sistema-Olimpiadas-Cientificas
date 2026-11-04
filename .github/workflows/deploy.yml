@@ -1,0 +1,54 @@
+name: Deploy frontend
+
+on:
+  push:
+    branches: [producao]
+  workflow_dispatch:
+
+# Impede dois deploys simultâneos no mesmo servidor
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          port: ${{ secrets.SERVER_PORT }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          command_timeout: 10m
+          script_stop: true
+          script: |
+            set -e
+            cd /var/www/olimpiadas/frontend
+
+            # 1. Aborta se alguém editou arquivos direto no servidor (evita conflito no pull)
+            if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+              echo "ERRO: há arquivos modificados diretamente no servidor. Abortando."
+              git status --short --untracked-files=no
+              exit 1
+            fi
+
+            # 2. Atualiza o código
+            OLD=$(git rev-parse HEAD)
+            git pull --ff-only origin producao
+            NEW=$(git rev-parse HEAD)
+            echo "Atualizado: $OLD -> $NEW"
+
+            # 3. Dependências e build
+            npm install --no-audit --no-fund
+            npm run build
+
+            # 4. Permissões (evita erro 500 do Nginx)
+            chmod -R 755 dist/
+
+            # 5. O npm install pode regravar o lockfile; restaura para não sujar o próximo deploy
+            git checkout -- package.json package-lock.json
+
+            echo "Deploy do frontend concluído."
