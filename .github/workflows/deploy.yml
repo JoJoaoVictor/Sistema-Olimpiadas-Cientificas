@@ -15,6 +15,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Diagnóstico dos secrets (remover depois)
+        env:
+          S_HOST: ${{ secrets.SERVER_HOST }}
+          S_PORT: ${{ secrets.SERVER_PORT }}
+          S_USER: ${{ secrets.SERVER_USER }}
+          S_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          echo "HOST: ${#S_HOST} caracteres"
+          echo "PORT: ${#S_PORT} caracteres"
+          echo "USER: ${#S_USER} caracteres"
+          echo "KEY: ${#S_KEY} caracteres"
+          echo "$S_KEY" | grep -q "BEGIN OPENSSH PRIVATE KEY" && echo "BEGIN: ok" || echo "BEGIN: AUSENTE"
+          echo "$S_KEY" | grep -q "END OPENSSH PRIVATE KEY" && echo "END: ok" || echo "END: AUSENTE"
+
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
