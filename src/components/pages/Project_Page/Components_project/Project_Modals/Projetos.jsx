@@ -19,7 +19,7 @@ import { BsBook, BsPersonBadge, BsCardText, BsLayers } from 'react-icons/bs';
 import api from '../../../../../services/api.js';
 import { authService } from '../../../../../services/authService.jsx';
 import { usePermission } from '../../../../../hooks/usePermission.jsx';
-import { exportarQuestaoTex, nomeArquivoQuestao } from '../../../../../utils/exportarQuestaoTex.js';
+import { exportarQuestaoTex, nomeArquivoQuestao } from '../../../../../Utils/exportarQuestaoTex.jss';
 
 function Projetos() {
   const { id }   = useParams();
