@@ -1,0 +1,181 @@
+/* Paginação "Olimpíadas" (estilo Google, tema matemática) */
+
+.paginacao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 36px 0 12px;
+  font-family: 'Cambria Math', Cambria, 'Times New Roman', serif;
+  user-select: none;
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+/* Linha "Olimp í í í ... adas" — tudo dimensionado em em a partir daqui */
+.trilha {
+  display: flex;
+  align-items: flex-start;
+  font-size: clamp(1rem, 1.9vw, 2.3rem);
+  line-height: 1;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0.85em;
+}
+
+.letra {
+  display: block;
+  height: 1.15em;
+  font-style: italic;
+  font-weight: 700;
+  color: var(--cor);
+  transition: transform 0.15s ease;
+}
+
+/* Botões de página (cada "í") */
+.pagina {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.9em;
+  height: 1.9em;
+  margin-top: 0.1em;
+  border-radius: 50%;
+  font-size: 0.42em;
+  font-style: normal;
+  font-weight: 500;
+  color: #5b6472;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pagina:hover .letra {
+  transform: translateY(-3px);
+}
+
+.pagina:hover .num {
+  text-decoration: underline;
+}
+
+.pagina:focus-visible {
+  outline: 2px solid #1967d2;
+  outline-offset: 2px;
+}
+
+/* Página atual: número dentro de um círculo (como um anel olímpico) */
+.ativa .num {
+  background-color: var(--cor);
+  color: var(--cor-texto);
+  font-weight: 700;
+}
+
+.ativa .letra {
+  transform: scale(1.12);
+}
+
+.ativa:hover .num {
+  text-decoration: none;
+}
+
+/* Anterior / Próxima */
+.nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border: 1px solid #d5d9e0;
+  border-radius: 999px;
+  background: #fff;
+  color: #2c3e50;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.nav:hover:not(:disabled) {
+  border-color: #2c3e50;
+  background-color: #f6f8fa;
+}
+
+.nav:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.nav:focus-visible {
+  outline: 2px solid #1967d2;
+  outline-offset: 2px;
+}
+
+.simbolo {
+  font-size: 1.4em;
+  line-height: 0.7;
+}
+
+/* Resumo com símbolos matemáticos discretos */
+.resumo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: #6b7280;
+  text-align: center;
+}
+
+.resumo strong {
+  color: #374151;
+  font-style: normal;
+}
+
+.deco {
+  font-size: 1.3rem;
+  font-style: normal;
+  color: #c3c9d6;
+}
+
+/* Mobile: a trilha ocupa a linha toda e os botões ficam abaixo, lado a lado */
+@media (max-width: 640px) {
+  .trilha {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .linha {
+    gap: 10px;
+  }
+
+  .deco {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letra,
+  .num,
+  .nav {
+    transition: none;
+  }
+}

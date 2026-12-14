@@ -22,6 +22,7 @@
     "json-server": "^1.0.0-beta.3",
     "jspdf": "^4.0.0",
     "jspdf-autotable": "^5.0.2",
+    "jszip": "^3.10.2",
     "jwt-decode": "^4.0.0",
     "katex": "^0.16.28",
     "mathjax": "^3.2.2",

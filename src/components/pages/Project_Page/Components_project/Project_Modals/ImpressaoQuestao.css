@@ -1,0 +1,184 @@
+/* src/components/pages/Project_Page/Components_project/Project_Modals/ImpressaoQuestao.css
+ *
+ * CSS GLOBAL (não é módulo) da Ficha de Elaboração de Questão.
+ * - Na tela: a ficha fica oculta.
+ * - Ao exportar o PDF: o <body> recebe a classe "imprimindo-questao"
+ *   (aplicada temporariamente pelo botão "Exportar PDF"), todo o resto da
+ *   aplicação é removido da impressão e só a ficha aparece.
+ * Nenhuma outra impressão do sistema é afetada.
+ */
+
+/* Página nomeada: margem 0 remove cabeçalho/rodapé do navegador (data, URL).
+   As margens reais vêm do espaçador repetido em cada página (.ficha-espaco). */
+@page ficha {
+  size: A4;
+  margin: 0;
+}
+
+/* ---------- Estrutura geral ---------- */
+.ficha-print {
+  display: none;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10pt;
+  color: #000;
+  line-height: 1.35;
+}
+
+.ficha-print * {
+  box-sizing: border-box;
+}
+
+.ficha-pagina {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ficha-pagina > thead > tr > td,
+.ficha-pagina > tfoot > tr > td {
+  padding: 0;
+  border: none;
+}
+
+.ficha-espaco {
+  height: 12mm;
+}
+
+.ficha-conteudo {
+  padding: 0 14mm;
+  vertical-align: top;
+}
+
+/* ---------- Cabeçalho institucional ---------- */
+.ficha-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8mm;
+}
+
+.ficha-cabecalho img {
+  height: 22mm;
+  width: auto;
+}
+
+.ficha-orgao {
+  flex: 1;
+  text-align: center;
+  font-weight: bold;
+  font-size: 8.5pt;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.ficha-titulo {
+  background: #511e19;
+  color: #fff;
+  text-align: center;
+  font-weight: bold;
+  font-size: 17pt;
+  padding: 2.5mm 0;
+  margin: 8mm 0 4mm;
+}
+
+/* ---------- Títulos de seção ---------- */
+.ficha-secao {
+  color: #62721f;
+  font-weight: bold;
+  font-size: 12pt;
+  margin: 5mm 0 1.5mm;
+  break-after: avoid;
+}
+
+.ficha-secao-num {
+  display: inline-block;
+  width: 7mm;
+}
+
+/* ---------- Tabelas da ficha ---------- */
+.ficha-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.ficha-tabela td {
+  border: 1px solid #000;
+  padding: 1.2mm 2mm;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.ficha-tabela tr {
+  break-inside: avoid;
+}
+
+/* Linhas com conteúdo longo (enunciado, alternativas, resolução) podem quebrar de página */
+.ficha-tabela tr.ficha-quebra {
+  break-inside: auto;
+}
+
+.ficha-rotulo {
+  background: #eaf1cd;
+  font-weight: bold;
+  font-size: 9pt;
+}
+
+.ficha-num {
+  display: inline-block;
+  min-width: 8mm;
+}
+
+/* ---------- Imagem ---------- */
+.ficha-imagem {
+  text-align: center;
+  padding: 3mm 2mm !important;
+}
+
+.ficha-imagem img {
+  max-width: 100%;
+  max-height: 75mm;
+  object-fit: contain;
+}
+
+.ficha-imagem-vazia {
+  height: 14mm;
+}
+
+/* ---------- Alternativas ---------- */
+.ficha-alternativas {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5mm;
+}
+
+.ficha-alt {
+  display: flex;
+  align-items: flex-start;
+  gap: 2mm;
+}
+
+.ficha-alt strong {
+  min-width: 6mm;
+}
+
+/* ---------- Modo de impressão da ficha ---------- */
+@media print {
+  /* Remove do layout tudo o que não é a ficha (evita páginas em branco) */
+  body.imprimindo-questao > *:not(.ficha-print) {
+    display: none !important;
+  }
+
+  body.imprimindo-questao > .ficha-print {
+    display: block;
+    page: ficha;
+  }
+
+  body.imprimindo-questao,
+  body.imprimindo-questao .ficha-print {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

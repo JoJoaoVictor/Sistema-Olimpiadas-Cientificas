@@ -64,7 +64,7 @@ function Navbar() {
                   <a href="/Prova" onClick={handleLinkClick}>Banco de Provas</a>
                 </li>
                 <li className={styles.item}>
-                  <a href="/projects" onClick={handleLinkClick}>Revisar Questões</a>
+                  <a href="/projects" onClick={handleLinkClick}>Banco de Questões</a>
                 </li>
               </>
             )}

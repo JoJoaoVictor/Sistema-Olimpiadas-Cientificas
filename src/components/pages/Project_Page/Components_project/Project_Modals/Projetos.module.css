@@ -1,6 +1,6 @@
 /* Container que cobre a tela ou área central */
 .page_wrapper {
-    
+
     background-color: #f4f6f9; /* Fundo cinza bem claro para destacar o "papel" */
     min-height: 100vh;
     width: 100%;
@@ -107,7 +107,7 @@
 
 /* Deixa os ícones dentro do dates_info com a cor primária (azul) */
 .dates_info svg {
-  color: #1967d2; 
+  color: #1967d2;
   font-size: 0.95rem;
   margin-right: -2px; /* Aproxima um pouquinho o ícone do texto */
 }
@@ -140,6 +140,11 @@
     border: none;
 }
 
+.action_btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 .btn_edit {
     background-color: #2c3e50;
     color: white;
@@ -151,6 +156,22 @@
     color: white;
 }
 .btn_cancel:hover { background-color: #c0392b; }
+
+/* Grupo de botões do cabeçalho (exportar + editar) */
+.header_actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+/* Botões de exportação (.tex / PDF) */
+.btn_export {
+    background-color: #fff;
+    color: #333;
+    border: 1px solid #ccc;
+}
+.btn_export:hover:not(:disabled) { background-color: #f3f3f3; }
 
 /* === CORPO DO CARD === */
 .card_body {
@@ -209,7 +230,7 @@
 }
 
 /* Seção de Detalhes (Texto corrido) */
-.details_section h3, 
+.details_section h3,
 .latex_section h3 {
     font-size: 1.2rem;
     color: #444;
@@ -307,16 +328,21 @@
         flex-direction: column;
         align-items: flex-start;
     }
-    
+
+    .header_actions {
+        width: 100%;
+        flex-direction: column;
+    }
+
     .action_btn {
         width: 100%;
         justify-content: center;
     }
-    
+
     .info_grid {
         grid-template-columns: 1fr;
     }
-    
+
     .details_row {
         flex-direction: column;
         gap: 10px;

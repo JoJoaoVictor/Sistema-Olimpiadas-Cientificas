@@ -20,7 +20,7 @@ import DeleteConfirmationModal from './AdminUsersComponents/DeleteConfirmationMo
 
 const ROLE_META = {
   ADMIN:     { label: 'Admin',     color: '#6f42c1', bg: '#f0eaff', icon: <FaUserShield /> },
-  PROFESSOR: { label: 'Professor', color: '#0d6efd', bg: '#e7f0ff', icon: <FaChalkboardTeacher /> },
+ 
   REVISOR:   { label: 'Revisor',   color: '#0ca678', bg: '#e6fcf5', icon: <FaUserCheck /> },
   STUDENT:   { label: 'Elaborador',color: '#fd7e14', bg: '#fff4e6', icon: <FaUserGraduate /> },
 };
@@ -45,7 +45,7 @@ function AdminUsers() {
   const [searchTerm,     setSearchTerm]   = useState('');
   const [roleFilter,     setRoleFilter]   = useState('ALL');
   const [cityFilter,     setCityFilter]   = useState('ALL');
-  const [statusFilter,   setStatusFilter] = useState('ALL'); // NOVO: Filtro de Status
+  const [statusFilter,   setStatusFilter] = useState('ALL');  
   const [sortField,      setSortField]    = useState('name');
   const [sortDir,        setSortDir]      = useState('asc');
 
@@ -199,14 +199,14 @@ function AdminUsers() {
     { label: 'Total',      value: users.length,          icon: <FiUsers />,             color: '#2c3e50' },
     { label: 'Na Fila',    value: countPending,          icon: <FiClock />,             color: '#d97706' },  
     { label: 'Admins',     value: countByRole('ADMIN'),    icon: <FaUserShield />,        color: '#6f42c1' },
-    { label: 'Professores',value: countByRole('PROFESSOR'),icon: <FaChalkboardTeacher />, color: '#0d6efd' },
+    { label: 'Revisores',value: countByRole('REVISOR'),icon: <FaChalkboardTeacher />, color: '#0ca678' },
     { label: 'Elaborador', value: countByRole('STUDENT'),  icon: <FaUserGraduate />,      color: '#fd7e14' },
   ];
 
   const ROLE_TABS = [
     { key: 'ALL',       label: 'Todos' },
     { key: 'ADMIN',     label: 'Admins' },
-    { key: 'PROFESSOR', label: 'Professores' },
+ 
     { key: 'REVISOR',   label: 'Revisores' },
     { key: 'STUDENT',   label: 'Elaboradores' },
   ];

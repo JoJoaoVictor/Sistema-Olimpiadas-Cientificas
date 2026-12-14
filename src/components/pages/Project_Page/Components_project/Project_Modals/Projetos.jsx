@@ -3,19 +3,23 @@
 // (cabeçalho de comentários mantido)
 
 import styles from './Projetos.module.css';
+import './ImpressaoQuestao.css';
+import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { FiUser, FiMail, FiMapPin } from 'react-icons/fi';
 
 import ProjectForm from '../../Project_Forme/ProjectForme.jsx';
 import LatexText from '../LatexText.jsx';
+import FichaQuestao from './FichaQuestao.jsx';
 
-import { FaEdit, FaArrowLeft, FaCheckCircle, FaClock, FaTimes, FaCalendarAlt, FaExclamationTriangle } from 'react-icons/fa';
+import { FaEdit, FaArrowLeft, FaCheckCircle, FaClock, FaTimes, FaCalendarAlt, FaExclamationTriangle, FaFilePdf, FaFileCode } from 'react-icons/fa';
 import { BsBook, BsPersonBadge, BsCardText, BsLayers } from 'react-icons/bs';
 
 import api from '../../../../../services/api.js';
 import { authService } from '../../../../../services/authService.jsx';
 import { usePermission } from '../../../../../hooks/usePermission.jsx';
+import { exportarQuestaoTex, nomeArquivoQuestao } from '../../../../../utils/exportarQuestaoTex.js';
 
 function Projetos() {
   const { id }   = useParams();
@@ -28,6 +32,7 @@ function Projetos() {
   const [tipoQuestao,     setTipoQuestao]     = useState('projects');
   const [carregando,      setCarregando]      = useState(true);
   const [erroAcesso,      setErroAcesso]      = useState(false);
+  const [exportando,      setExportando]      = useState(false);
 
   // =========================================================================
   // BUSCAR DADOS
@@ -112,8 +117,8 @@ function Projetos() {
       correct_alternative: dadosDoFormulario.correctAlternative ? dadosDoFormulario.correctAlternative.toUpperCase() : "",
       detailed_resolution: dadosDoFormulario.detailedResolution,
       category_id:         categoryId,
-      reviewer_comments:   dadosDoFormulario.reviewerComments !== undefined 
-                            ? dadosDoFormulario.reviewerComments 
+      reviewer_comments:   dadosDoFormulario.reviewerComments !== undefined
+                            ? dadosDoFormulario.reviewerComments
                             : (projeto.reviewerComments || ""),
       image_id:            dadosDoFormulario.image?.id || null,
       image_role:          dadosDoFormulario.image?.role || null,
@@ -121,7 +126,7 @@ function Projetos() {
 
     try {
       const response = await api.patch(`/api/v1/questions/${projeto.id}`, payload);
-      
+
       if (response.data.success) {
         const updated = response.data.data.question;
         const projetoAtualizado = {
@@ -158,6 +163,36 @@ function Projetos() {
       alert("Erro ao salvar as alterações: " + (err.response?.data?.detail || authService._handleError(err)));
     }
   }
+
+  // =========================================================================
+  // EXPORTAÇÃO (.tex e PDF no modelo da Ficha de Elaboração de Questão)
+  // =========================================================================
+  const exportarTex = async () => {
+    if (exportando) return;
+    setExportando(true);
+    try {
+      await exportarQuestaoTex(projeto);
+    } catch (err) {
+      console.error('Erro ao exportar .tex:', err);
+      alert('Não foi possível gerar o arquivo .tex.');
+    } finally {
+      setExportando(false);
+    }
+  };
+
+  const exportarPDF = () => {
+    const tituloOriginal = document.title;
+    document.title = nomeArquivoQuestao(projeto); // vira o nome sugerido do PDF
+    document.body.classList.add('imprimindo-questao');
+
+    const restaurar = () => {
+      document.title = tituloOriginal;
+      document.body.classList.remove('imprimindo-questao');
+      window.removeEventListener('afterprint', restaurar);
+    };
+    window.addEventListener('afterprint', restaurar);
+    window.print();
+  };
 
   // =========================================================================
   // HELPERS
@@ -263,12 +298,32 @@ function Projetos() {
                   <span className={styles.separator}>|</span>
                 </p>
               </div>
-              <button
-                className={`${styles.action_btn} ${showProjetoForm ? styles.btn_cancel : styles.btn_edit}`}
-                onClick={() => setShowProjetoForm(!showProjetoForm)}
-              >
-                {showProjetoForm ? <><FaTimes /> Cancelar</> : <><FaEdit /> Editar Questão</>}
-              </button>
+
+              <div className={styles.header_actions}>
+                {!showProjetoForm && (
+                  <>
+                    <button
+                      className={`${styles.action_btn} ${styles.btn_export}`}
+                      onClick={exportarTex}
+                      disabled={exportando}
+                    >
+                      <FaFileCode /> {exportando ? 'Gerando...' : 'Exportar Latex .tex'}
+                    </button>
+                    <button
+                      className={`${styles.action_btn} ${styles.btn_export}`}
+                      onClick={exportarPDF}
+                    >
+                      <FaFilePdf /> Exportar Ficha PDF (ficha)
+                    </button>
+                  </>
+                )}
+                <button
+                  className={`${styles.action_btn} ${showProjetoForm ? styles.btn_cancel : styles.btn_edit}`}
+                  onClick={() => setShowProjetoForm(!showProjetoForm)}
+                >
+                  {showProjetoForm ? <><FaTimes /> Cancelar</> : <><FaEdit /> Editar Questão</>}
+                </button>
+              </div>
             </header>
 
             <div className={styles.card_body}>
@@ -352,7 +407,7 @@ function Projetos() {
                   </section>
                 </div>
               ) : (
-                <div className={styles.edit_mode}> 
+                <div className={styles.edit_mode}>
                   <ProjectForm
                     handleSubmit={editPost}
                     btnText="Salvar Alterações"
@@ -364,6 +419,10 @@ function Projetos() {
           </>
         )}
       </div>
+
+      {/* Ficha oficial (oculta na tela; só aparece ao exportar o PDF) */}
+      {!carregando && projeto.id &&
+        createPortal(<FichaQuestao projeto={projeto} />, document.body)}
     </div>
   );
 }

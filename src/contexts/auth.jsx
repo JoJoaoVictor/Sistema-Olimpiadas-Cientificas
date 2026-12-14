@@ -61,9 +61,21 @@ export const AuthProvider = ({ children }) => {
 
   // --- LOGOUT ---
   const signout = async () => {
-    await authService.logout();
-    setUser(null);
-    setToken(null);
+    try {
+      await authService.logout();
+    } catch (err) {
+      console.error("Falha ao encerrar sessão no servidor:", err);
+    } finally {
+      // Sempre limpa, mesmo se o backend falhar
+      authService.clearAuthData();
+      setUser(null);
+      setToken(null);
+
+      // Recarga completa: zera qualquer estado preso em memória (axios, flags de refresh)
+      if (window.location.pathname !== "/login") {
+        window.location.replace("/login");
+      }
+    }
   };
 
   // ═══════════════════════════════════════════════════════════════

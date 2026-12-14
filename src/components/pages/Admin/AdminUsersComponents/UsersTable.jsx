@@ -81,7 +81,7 @@ function UsersTable({
                     }}
                   >
                     <option value="STUDENT">Elaborador</option>
-                    <option value="PROFESSOR">Professor</option>
+            
                     <option value="REVISOR">Revisor</option>
                     <option value="ADMIN">Admin</option>
                   </select>

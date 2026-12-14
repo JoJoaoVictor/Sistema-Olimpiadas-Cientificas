@@ -6,12 +6,17 @@ import { BsPencil, BsBook } from 'react-icons/bs';
 import { FaInbox, FaCheckDouble, FaPlay } from 'react-icons/fa';
 import { LuCalendarDays, LuLayers } from 'react-icons/lu';
 import Select from 'react-select';
-import BooksIcon from '../../../img/books_library_study_icon.png' 
+import BooksIcon from '../../../img/books_library_study_icon.png'
+import Paginacao from '../Project_Page/Paginacao';
 
 // Serviços de API
 import api from '../../../services/api';
 import { authService } from '../../../services/authService';
 import useAuth from '../../../hooks/useAuth';
+import usePaginacao from './../Provas/Prova_Modal/Hooks/usePaginacao';
+
+// Quantidade de caixas de prova por página
+const POR_PAGINA = 15;
 
 // Opções de filtro
 const opcoesAno = [
@@ -53,7 +58,7 @@ function Prova() {
   const [tabAtiva, setTabAtiva] = useState('aprovadas');
 
   // Filtros da toolbar
-  const [searchTerm,        setSearchTerm]        = useState(''); 
+  const [searchTerm,        setSearchTerm]        = useState('');
   const [searchDate,        setSearchDate]        = useState('');   // YYYY-MM-DD exato
   const [anosSelecionados,  setAnosSelecionados]  = useState([]);
   const [faseSelecionada,   setFaseSelecionada]   = useState('');
@@ -91,7 +96,7 @@ function Prova() {
       const textToSearch = searchTerm.toLowerCase();
       filtradas = filtradas.filter(p => {
         const matchName = p.name?.toLowerCase().includes(textToSearch);
-        
+
         // Mapeamentos de autoria idênticos ao Projects.jsx
         const authorName = (p.author?.name || p.author_name || p.professor_name || '').toLowerCase();
         const authorEmail = (p.author?.email || '').toLowerCase();
@@ -100,7 +105,7 @@ function Prova() {
         const matchAuthor = authorName.includes(textToSearch);
         const matchEmail = authorEmail.includes(textToSearch);
         const matchProfessor = professorName.includes(textToSearch);
-        
+
         return matchName || matchAuthor || matchEmail || matchProfessor;
       });
     }
@@ -153,6 +158,11 @@ function Prova() {
 
     setProvasFiltradas(filtradas);
   }, [searchTerm, searchDate, anosSelecionados, faseSelecionada, dateFilter, tabAtiva, provas]);
+
+  // ── Paginação ──────────────────────────────────────────────────────────────
+  const { paginaAtual, totalPaginas, itensDaPagina: provasDaPagina, mudarPagina, areaRef } =
+    usePaginacao(provasFiltradas, POR_PAGINA,
+      [searchTerm, searchDate, anosSelecionados, faseSelecionada, dateFilter, tabAtiva]);
 
   // ── Limpar filtros ─────────────────────────────────────────────────────────
   function limparFiltros() {
@@ -223,10 +233,10 @@ function Prova() {
 
                 <div className={styles.icon_wrapper_exams}>
                     <div className={styles.bg_circle_exams}></div>
-                    <img 
-                        src={BooksIcon} 
-                        alt="Ícone Biblioteca de Livros" 
-                        className={styles.exams_icon_img} 
+                    <img
+                        src={BooksIcon}
+                        alt="Ícone Biblioteca de Livros"
+                        className={styles.exams_icon_img}
                     />
                 </div>
       </header>
@@ -238,8 +248,8 @@ function Prova() {
             <button
               key={tab.key}
               className={`
-                ${styles.tab} 
-                ${tabAtiva === tab.key ? styles.active_tab : ''} 
+                ${styles.tab}
+                ${tabAtiva === tab.key ? styles.active_tab : ''}
                 ${tabAtiva === tab.key ? styles[`active_${tab.key}`] : ''}
               `}
               onClick={() => setTabAtiva(tab.key)}
@@ -326,7 +336,7 @@ function Prova() {
       </div>
 
       {/* ── Conteúdo ─────────────────────────────────────────────────────────── */}
-      <div className={styles.content_area}>
+      <div className={styles.content_area} ref={areaRef}>
         <div className={styles.section_title}>
           {loading
             ? 'Carregando...'
@@ -345,63 +355,74 @@ function Prova() {
             </button>
           </div>
         ) : (
-          <div className={styles.list_layout}>
-            {provasFiltradas.map(prova => (
-              <div key={prova.id} className={styles.prova_card}>
-                <div className={styles.card_content}>
-                  <div className={styles.card_header}>
-                    <h3>{prova.name}</h3>
-                    <span className={styles.card_date}>
-                      Criado em:{' '}
-                      {prova.created_at
-                        ? new Date(prova.created_at).toLocaleDateString('pt-BR')
-                        : 'Data desconhecida'}
-                    </span>
+          <>
+            <div className={styles.list_layout}>
+              {provasDaPagina.map(prova => (
+                <div key={prova.id} className={styles.prova_card}>
+                  <div className={styles.card_content}>
+                    <div className={styles.card_header}>
+                      <h3>{prova.name}</h3>
+                      <span className={styles.card_date}>
+                        Criado em:{' '}
+                        {prova.created_at
+                          ? new Date(prova.created_at).toLocaleDateString('pt-BR')
+                          : 'Data desconhecida'}
+                      </span>
+                    </div>
+
+                    <div className={styles.card_tags}>
+                      <div className={styles.tag} title="Anos Escolares">
+                        <BsBook style={{ marginRight: '6px' }} />
+                        {(prova.anos || []).join(', ') || 'Sem ano'}
+                      </div>
+
+                      <div className={styles.tag} title="Fase da Prova">
+                        <LuLayers style={{ marginRight: '6px' }} />
+                        {prova.fase ? `Fase ${prova.fase}` : 'Sem fase'}
+                      </div>
+
+                      <div className={styles.tag} title={`Autor: ${prova.author?.name || prova.author_name || 'Não informado'}`}>
+                        <FiUser style={{ marginRight: '6px' }} />
+                        {prova.author?.name || prova.author_name || 'Autor Desconhecido'}
+                      </div>
+
+                      <div className={`${styles.status_pill} ${styles[prova.status?.toLowerCase()] || ''}`}>
+                        {prova.status || 'Pendente'}
+                      </div>
+                    </div>
                   </div>
 
-                  <div className={styles.card_tags}>
-                    <div className={styles.tag} title="Anos Escolares">
-                      <BsBook style={{ marginRight: '6px' }} />
-                      {(prova.anos || []).join(', ') || 'Sem ano'}
-                    </div>
-                    
-                    <div className={styles.tag} title="Fase da Prova">
-                      <LuLayers style={{ marginRight: '6px' }} />
-                      {prova.fase ? `Fase ${prova.fase}` : 'Sem fase'}
-                    </div>
-
-                    <div className={styles.tag} title={`Autor: ${prova.author?.name || prova.author_name || 'Não informado'}`}>
-                      <FiUser style={{ marginRight: '6px' }} />
-                      {prova.author?.name || prova.author_name || 'Autor Desconhecido'}
-                    </div>
-
-                    <div className={`${styles.status_pill} ${styles[prova.status?.toLowerCase()] || ''}`}>
-                      {prova.status || 'Pendente'}
-                    </div>
+                  <div className={styles.card_actions}>
+                    <button
+                      className={`${styles.action_btn} ${styles.edit_btn}`}
+                      onClick={() => navigate(`/provas/${prova.id}`)}
+                      title="Editar Prova"
+                      disabled={gerandoPDF}
+                    >
+                      <BsPencil />
+                    </button>
+                    <button
+                      className={`${styles.action_btn} ${styles.view_btn}`}
+                      onClick={() => visualizarPDF(prova)}
+                      title="Visualizar PDF"
+                      disabled={gerandoPDF}
+                    >
+                      <FiSearch />
+                    </button>
                   </div>
                 </div>
+              ))}
+            </div>
 
-                <div className={styles.card_actions}>
-                  <button
-                    className={`${styles.action_btn} ${styles.edit_btn}`}
-                    onClick={() => navigate(`/provas/${prova.id}`)}
-                    title="Editar Prova"
-                    disabled={gerandoPDF}
-                  >
-                    <BsPencil />
-                  </button>
-                  <button
-                    className={`${styles.action_btn} ${styles.view_btn}`}
-                    onClick={() => visualizarPDF(prova)}
-                    title="Visualizar PDF"
-                    disabled={gerandoPDF}
-                  >
-                    <FiSearch />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+            <Paginacao
+              paginaAtual={paginaAtual}
+              totalPaginas={totalPaginas}
+              totalItens={provasFiltradas.length}
+              porPagina={POR_PAGINA}
+              rotulo="Provas"
+              onChange={mudarPagina}
+            />
+          </>
         )}
       </div>
     </div>

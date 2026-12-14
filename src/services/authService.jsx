@@ -12,7 +12,7 @@ import api from "./api";
 const DEFAULT_AVATAR = "https://www.w3schools.com/howto/img_avatar.png";
 
 export const authService = {
-  
+
   /**
    * ==========================
    * 1. LOGIN & REGISTRO
@@ -21,6 +21,10 @@ export const authService = {
 
   // Login tradicional (Email/Senha)
   async login(email, password) {
+    // Começa de uma sessão limpa: tokens antigos/expirados no localStorage
+    // não podem ser enviados no header nem disparar refresh durante o login
+    this.clearAuthData();
+
     try {
       const response = await api.post("/api/v1/auth/login", {
         email,
@@ -49,6 +53,9 @@ export const authService = {
     if (!name || !email || !password) {
       return { success: false, error: "Preencha todos os campos obrigatórios." };
     }
+
+    // Mesma regra do login: não carregar tokens antigos para o cadastro
+    this.clearAuthData();
 
     try {
       const response = await api.post("/api/v1/auth/register", {
@@ -104,7 +111,7 @@ export const authService = {
       // ATENÇÃO: Enviamos 'new_password' para bater com o Schema do Backend
       const response = await api.post("/api/v1/auth/reset-password", {
         token: token,
-        new_password: newPassword, 
+        new_password: newPassword,
       });
       return { success: true, message: response.data.message };
     } catch (error) {
@@ -174,7 +181,7 @@ export const authService = {
     const user = {
       ...data.user,
       picture: data.user.avatar_url || data.user.picture || DEFAULT_AVATAR,
-      profile: data.user.profile || null, 
+      profile: data.user.profile || null,
     };
 
     const authPayload = {
@@ -213,6 +220,27 @@ export const authService = {
     return !!this.getToken();
   },
 
+  // Decodifica o payload de um JWT (sem validar assinatura — só leitura do exp)
+  _decodeJwt(token) {
+    try {
+      const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(atob(payload));
+    } catch {
+      return null;
+    }
+  },
+
+  isTokenExpired(token, skewSeconds = 30) {
+    const exp = this._decodeJwt(token)?.exp;
+    return !exp || exp * 1000 <= Date.now() + skewSeconds * 1000;
+  },
+
+  // Sessão é válida se o refresh token ainda vale (o access pode ser renovado)
+  hasValidSession() {
+    const data = this.getAuthData();
+    return !!data?.refresh_token && !this.isTokenExpired(data.refresh_token);
+  },
+
   /**
    * ==========================
    * 5. PERMISSÕES (ROLES)
@@ -232,7 +260,7 @@ export const authService = {
    * 6. UTILITÁRIOS (PRIVADO)
    * ==========================
    */
-  
+
   /**
    * Trata erros do Axios/FastAPI de forma segura.
    * Evita o erro "Objects are not valid as a React child".

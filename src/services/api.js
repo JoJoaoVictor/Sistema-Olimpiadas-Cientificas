@@ -43,6 +43,13 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+        // Rotas de autenticação: o 401 delas é "credencial inválida", não "sessão expirada".
+    // Repassa o erro original do backend, sem refresh nem logout forçado.
+    const AUTH_ENDPOINTS = /\/auth\/(login|register|refresh-token|forgot-password|reset-password|logout)/;
+    if (AUTH_ENDPOINTS.test(originalRequest?.url || '')) {
+      return Promise.reject(error);
+    }
+    
     // Se já tentou refresh e falhou de novo, força logout
     if (originalRequest._retry) {
       return forceLogout();

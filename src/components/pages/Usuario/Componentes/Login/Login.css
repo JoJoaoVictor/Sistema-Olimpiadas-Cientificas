@@ -158,3 +158,13 @@ html, body {
 .login-footer-links a:hover {
   color: #000;
 }
+/* Esconde o botão nativo de revelar/limpar senha do Edge: já existe o toggle próprio */
+.password-wrapper input::-ms-reveal,
+.password-wrapper input::-ms-clear {
+  display: none;
+}
+
+/* Reserva espaço para o ícone, para o texto não passar por baixo dele */
+.input-group .password-wrapper input {
+  padding-right: 45px;
+}

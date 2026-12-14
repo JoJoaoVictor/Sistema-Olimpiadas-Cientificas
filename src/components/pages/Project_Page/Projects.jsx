@@ -8,22 +8,26 @@ import styles from './Projects.module.css';
 import Loading from '../../Layout/Loading';
 import SearchBar from '../../form/SearchBar';
 import ProjectList from './../Project_Page/Components_project/Project_List/ProjectList';
+import Paginacao from './Paginacao';
 
 // Dependências Externas
 import { LuPlus, LuCalendarDays } from "react-icons/lu";
 import { FaInbox, FaCheckDouble, FaSadTear } from "react-icons/fa";
 import useAuth from '../../../hooks/useAuth';
+import usePaginacao from '../Provas/Prova_Modal/Hooks/usePaginacao';    
 import CalculatorIcon from '../../../img/logov2-fotor.png';
 
 // Serviço de API e helpers BNCC
 import api from '../../../services/api';
 import { authService } from '../../../services/authService';
-import { 
-  getTemasByGrauId, 
-  getObjetosByTema, 
-  getHabilidadesByObjeto 
+import {
+  getTemasByGrauId,
+  getObjetosByTema,
+  getHabilidadesByObjeto
 } from '../../../data/bnccHelper';
 
+// Quantidade de caixas de questão por página
+const POR_PAGINA = 15;
 // Opções de ano
 const opcoesAno = [
   { value: '2º Fundamental', label: '2º Fundamental' },
@@ -43,7 +47,7 @@ const obterGrauIdBNCC = (ano) => {
   if (!ano) return 0;
   const label = String(ano.label || '');
   const value = String(ano.value || '');
-  
+
   const match = value.match(/\d+/) || label.match(/\d+/);
   if (!match) return 0;
   const numeroAno = parseInt(match[0], 10);
@@ -101,8 +105,8 @@ function Project() {
   // ============== EFEITOS DA CASCATA ==============
   useEffect(() => {
     const todosTemas = new Set();
-    const anosParaBuscar = filtrosBNCC.anosSelecionadosFiltro.length > 0 
-      ? filtrosBNCC.anosSelecionadosFiltro 
+    const anosParaBuscar = filtrosBNCC.anosSelecionadosFiltro.length > 0
+      ? filtrosBNCC.anosSelecionadosFiltro
       : opcoesAno;
 
     anosParaBuscar.forEach(ano => {
@@ -123,8 +127,8 @@ function Project() {
   useEffect(() => {
     if (filtrosBNCC.temaSelecionado) {
       const todosObjetos = new Set();
-      const anosParaBuscar = filtrosBNCC.anosSelecionadosFiltro.length > 0 
-        ? filtrosBNCC.anosSelecionadosFiltro 
+      const anosParaBuscar = filtrosBNCC.anosSelecionadosFiltro.length > 0
+        ? filtrosBNCC.anosSelecionadosFiltro
         : opcoesAno;
 
       anosParaBuscar.forEach(ano => {
@@ -147,15 +151,15 @@ function Project() {
   useEffect(() => {
     if (filtrosBNCC.objetoConhecimento) {
       const todasHabilidades = new Map();
-      const anosParaBuscar = filtrosBNCC.anosSelecionadosFiltro.length > 0 
-        ? filtrosBNCC.anosSelecionadosFiltro 
+      const anosParaBuscar = filtrosBNCC.anosSelecionadosFiltro.length > 0
+        ? filtrosBNCC.anosSelecionadosFiltro
         : opcoesAno;
 
       anosParaBuscar.forEach(ano => {
         const grauIdCorrigido = obterGrauIdBNCC(ano);
         const habilidadesDoAno = getHabilidadesByObjeto(
-          grauIdCorrigido, 
-          filtrosBNCC.temaSelecionado, 
+          grauIdCorrigido,
+          filtrosBNCC.temaSelecionado,
           filtrosBNCC.objetoConhecimento
         ) || [];
         habilidadesDoAno.forEach(h => {
@@ -247,12 +251,12 @@ function Project() {
     .filter(p => {
       if (!searchTerm) return true;
       const textToSearch = searchTerm.toLowerCase();
-      
+
       const matchName = p.name?.toLowerCase().includes(textToSearch);
       const matchAuthor = p.authorName?.toLowerCase().includes(textToSearch);
       const matchEmail = p.authorEmail?.toLowerCase().includes(textToSearch);
       const matchProfessor = p.professorName?.toLowerCase().includes(textToSearch);
-      
+
       return matchName || matchAuthor || matchEmail || matchProfessor;
     })
     .filter(p => {
@@ -269,19 +273,19 @@ function Project() {
     .filter(p => !filtrosBNCC.objetoConhecimento || p.knowledgeObjects?.toLowerCase().includes(filtrosBNCC.objetoConhecimento.toLowerCase()))
     .filter(p => {
       if (!filtrosBNCC.habilidade) return true;
-      const codigoHabilidade = typeof filtrosBNCC.habilidade === 'object' 
-        ? (filtrosBNCC.habilidade.codigo || filtrosBNCC.habilidade.habilidade) 
+      const codigoHabilidade = typeof filtrosBNCC.habilidade === 'object'
+        ? (filtrosBNCC.habilidade.codigo || filtrosBNCC.habilidade.habilidade)
         : filtrosBNCC.habilidade;
       return p.abilityCode?.toLowerCase().includes(String(codigoHabilidade).toLowerCase());
     })
     .filter(p => {
       if (dateFilter === 'all') return true;
-      
+
       const dataCriacao = p.createdAt ? new Date(p.createdAt) : null;
       const dataAtualizacao = p.updatedAt ? new Date(p.updatedAt) : null;
-      
+
       let dataFinal = dataAtualizacao || dataCriacao;
-      if (!dataFinal || isNaN(dataFinal.getTime())) return true; 
+      if (!dataFinal || isNaN(dataFinal.getTime())) return true;
 
       const hoje = new Date();
 
@@ -315,6 +319,11 @@ function Project() {
       return getTs(b) - getTs(a);
     });
 
+  // ============== PAGINAÇÃO ==============
+  const { paginaAtual, totalPaginas, itensDaPagina: projetosDaPagina, mudarPagina, areaRef } =
+    usePaginacao(filteredProjects, POR_PAGINA,
+      [searchTerm, sortOrder, tipoQuestao, dateFilter, searchDate, filtrosBNCC]);
+
   function limparFiltros() {
     setSearchTerm('');
     setDateFilter('all');
@@ -346,7 +355,7 @@ function Project() {
         </div>
         {(isProfessor || isEstagiario || isAdmin) && (
           <Link to="/newproject" className={styles.create_btn}>
-            <LuPlus /> Nova Questão
+            <LuPlus /> Criar Questão
           </Link>
         )}
       </header>
@@ -360,7 +369,7 @@ function Project() {
           <FaCheckDouble /> Aprovadas
         </button>
         {isProfessor && (
-          <button 
+          <button
             className={`${styles.tab} ${tipoQuestao === 'aplicadas' ? `${styles.active_tab} ${styles.active_aplicadas}` : ''}`}
             onClick={() => setTipoQuestao('aplicadas')}
           >
@@ -448,7 +457,7 @@ function Project() {
           </select>
 
           {/* Objetos de Conhecimento */}
-          <select 
+          <select
             className={styles.native_select}
             value={filtrosBNCC.objetoConhecimento}
             onChange={e => updateFiltroBNCC('objetoConhecimento', e.target.value)}
@@ -513,7 +522,7 @@ function Project() {
       </div>
 
       {/* Conteúdo */}
-      <div className={styles.content_area}>
+      <div className={styles.content_area} ref={areaRef}>
         {loading ? (
           <div className={styles.loading_wrapper}><Loading /></div>
         ) : error ? (
@@ -527,19 +536,29 @@ function Project() {
             </button>
           </div>
         ) : (
-          <div className={styles.list_layout}>
-            {filteredProjects.map(project => (
-              <ProjectList
-                key={project.id}
-                {...project}
-                handleRemove={removeProject}
-              />
-            ))}
-          </div>
+          <>
+            <div className={styles.list_layout}>
+              {projetosDaPagina.map(project => (
+                <ProjectList
+                  key={project.id}
+                  {...project}
+                  handleRemove={removeProject}
+                />
+              ))}
+            </div>
+
+            <Paginacao
+              paginaAtual={paginaAtual}
+              totalPaginas={totalPaginas}
+              totalItens={filteredProjects.length}
+              porPagina={POR_PAGINA}
+              onChange={mudarPagina}
+            />
+          </>
         )}
       </div>
     </div>
   );
 }
 
-export default Project;
+export default Project; 

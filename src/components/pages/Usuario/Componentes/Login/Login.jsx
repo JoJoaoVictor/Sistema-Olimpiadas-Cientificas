@@ -1,9 +1,21 @@
 import { useState } from "react";
-import { FaEye, FaEyeSlash } from "react-icons/fa"; 
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
 import "./Login.css";
 import logo from "../../../../../img/logov2-fotor.png";
-import useAuth from "../../../../../hooks/useAuth"; 
+import useAuth from "../../../../../hooks/useAuth";
+
+// Espaços Unicode + caracteres invisíveis (zero-width, BOM) comuns em copiar/colar
+const INVISIVEIS = "\\s\\u200B-\\u200D\\u2060\\uFEFF";
+const REGEX_BORDAS = new RegExp(`^[${INVISIVEIS}]+|[${INVISIVEIS}]+$`, "g");
+const REGEX_INVISIVEIS = new RegExp(`[\\u200B-\\u200D\\u2060\\uFEFF]`, "g");
+
+// E-mail nunca contém espaço/invisível: remove invisíveis e apara as pontas
+const normalizarEmail = (valor) =>
+  valor.replace(REGEX_INVISIVEIS, "").replace(REGEX_BORDAS, "");
+
+// Senha: remove apenas as pontas (espaços internos são preservados)
+const aparaPontas = (valor) => valor.replace(REGEX_BORDAS, "");
 
 const Login = () => {
   const { login } = useAuth();
@@ -11,22 +23,34 @@ const Login = () => {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false); 
+  const [showPassword, setShowPassword] = useState(false);
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (loading) return; // evita duplo envio
     setError("");
 
-    if (!email || !password) {
+    const emailLimpo = normalizarEmail(email);
+    const senhaLimpa = aparaPontas(password);
+
+    if (!emailLimpo || !senhaLimpa) {
       setError("Preencha todos os campos");
       return;
     }
 
     setLoading(true);
-    const errorMessage = await login(email, password);
+
+    // 1ª tentativa: senha sem espaços nas pontas
+    let errorMessage = await login(emailLimpo, senhaLimpa);
+
+    // 2ª tentativa (compatibilidade): senha exatamente como digitada,
+    // apenas se for diferente — cobre senhas antigas com espaço nas pontas
+    if (errorMessage && senhaLimpa !== password) {
+      errorMessage = await login(emailLimpo, password);
+    }
 
     if (errorMessage) {
       setError(errorMessage);
@@ -41,7 +65,8 @@ const Login = () => {
   return (
     <div className="login-page">
       <h1 className="brand-logo">
-        <img style={{width:'100%'}} src={logo} alt="Logo" /></h1> 
+        <img style={{ width: "100%" }} src={logo} alt="Logo" />
+      </h1>
 
       <div className="login-card">
         <h2>Iniciar sessão</h2>
@@ -56,8 +81,12 @@ const Login = () => {
               id="email"
               type="email"
               autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              onBlur={() => setEmail((atual) => normalizarEmail(atual))}
               disabled={loading}
               required
             />
@@ -71,6 +100,9 @@ const Login = () => {
                 id="password"
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={loading}
@@ -80,6 +112,7 @@ const Login = () => {
                 type="button"
                 className="toggle-password"
                 onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
               >
                 {showPassword ? <FaEyeSlash /> : <FaEye />}
               </button>
